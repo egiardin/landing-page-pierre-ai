@@ -45,12 +45,49 @@
     qsa('.reveal').forEach((el) => observer.observe(el));
   }
 
+  // Tarif affiché et présélection de l’offre
+  const billing = qs('.billing-switch');
+  const billingStatus = qs('#billing-status');
+  const requestPlan = qs('#request-plan');
+
+  function updatePrices() {
+    const isAnnual = billing.querySelector(':checked').value === 'annual';
+    qsa('.price-card').forEach((card) => {
+      const price = card.querySelector('[data-monthly]');
+      const detail = card.querySelector('[data-annual-total]');
+      const promo = card.querySelector('.price-promo');
+      promo.hidden = !isAnnual;
+      price.textContent = `${isAnnual ? price.dataset.annual : price.dataset.monthly} €`;
+      detail.textContent = isAnnual
+        ? `${detail.dataset.annualTotal} € HT facturés par an`
+        : 'Facturé chaque mois';
+    });
+  }
+
+  if (billing) {
+    billing.addEventListener('change', () => {
+      updatePrices();
+      billingStatus.textContent = billing.querySelector(':checked').value === 'annual'
+        ? 'Tarifs annuels affichés, avec 10 % de réduction.'
+        : 'Tarifs mensuels affichés.';
+    });
+    updatePrices();
+    window.addEventListener('pageshow', updatePrices);
+  }
+
+  if (requestPlan) {
+    qsa('[data-plan]').forEach((link) => {
+      link.addEventListener('click', () => {
+        requestPlan.value = link.dataset.plan;
+      });
+    });
+  }
+
   // 3. Chat interactif de démonstration
   const messages = qs('#messages');
   const input = qs('#chat-input');
   const chatForm = qs('#chat-form');
   const resetBtn = qs('#reset-chat');
-  const chatMode = qs('#chat-mode');
 
   if (messages && input && chatForm) {
     const initialMessages = messages.innerHTML;
@@ -58,10 +95,6 @@
     let history = [];
     let chatController = null;
     let chatRun = 0;
-
-    if (config.chatEndpoint && chatMode) {
-      chatMode.textContent = 'Pierre vous accompagne dans votre projet.';
-    }
 
     function bubble(text, role) {
       const el = document.createElement('div');
@@ -91,29 +124,41 @@
         .replace(/[\u0300-\u036f]/g, '')
         .toLowerCase();
 
-      if (/35|abonnement|mensuel|mois|comprend|inclus/.test(q)) {
-        return 'Pour 35 € HT/mois tout compris : hébergement et maintenance du site, 3 adresses mails pro dans Pierre Mail, votre dashboard, un bilan hebdomadaire chaque semaine, des données comparatives et des conseils concrets pour améliorer votre site.';
+      if (/annuel|annee|reduction|remise/.test(q)) {
+        return 'L’abonnement annuel donne droit à 10 % de réduction. Les tarifs sont de 378 € HT par an pour Pierre - Heberge, 756 € HT pour Pierre - Communique et 1 512 € HT pour Pierre - S’associe.';
       }
-      if (/450|refonte|creer|creation|site|prix|tarif|cout/.test(q)) {
-        return 'La refonte de votre site est facturée 450 € HT une seule fois. On reprend vos photos et vos textes, un designer prépare vos maquettes, et le site est construit pour le SEO et les IA, livré sous 72 h après validation.';
+      if (/centralis|ecosysteme|rassembl|tous.*outils|presence web|documents/.test(q)) {
+        return 'Pierre réunit en un seul espace votre tableau de bord, vos e-mails, vos documents, votre site et vos insights. Nous prenons en charge l’hébergement, la maintenance, le GEO, le SEO et la valorisation de vos données.';
       }
-      if (/bilan|rapport|hebdo|semaine|comparatif|conseil|data|chiffre/.test(q)) {
-        return 'Chaque semaine, vous recevez un bilan clair sur ce qui se passe sur votre site (visites, pages consultées, passages des robots IA), des repères comparatifs pour suivre votre évolution et des conseils pratiques pour corriger ce qui peut l’être.';
+      if (/\b140\b|sacha|s[’']associe|agent.*client|concurren|data scientist/.test(q)) {
+        return 'Pierre - S’associe coûte 140 € HT par mois. Vous retrouvez tout ce qui est inclus dans Pierre - Communique, avec Sacha AI, un agent IA qui répond à vos visiteurs 24 h/24, et des statistiques avancées sur la concurrence réalisées par notre équipe de data scientists. Nous améliorons aussi votre site à partir des données et des recommandations de l’IA, après votre validation.';
+      }
+      if (/\b70\b|communique|whatsapp|assistant|telephone|\bmobile\b/.test(q)) {
+        return 'L’offre Pierre - Communique à 70 € HT par mois inclut Pierre - Heberge et ajoute un assistant IA dans votre messagerie, connecté à WhatsApp pour gérer vos e-mails depuis votre téléphone.';
+      }
+      if (/\b35\b|pierre\s*-\s*heberge\b|essentiel/.test(q)) {
+        return 'Pierre - Heberge coûte 35 € HT par mois. Nous hébergeons et maintenons votre site après sa restructuration. Vous disposez de 3 adresses e-mail professionnelles et recevez un bilan hebdomadaire avec comparaisons et conseils.';
+      }
+      if (/delai|\b72\b|livraison|combien de temps|quand.*en ligne/.test(q)) {
+        return 'Si vous choisissez la refonte, votre site est livré sous 72 heures après l’activation de l’abonnement, la validation de la maquette et la réception de vos contenus.';
+      }
+      if (/restructur|refonte|design|maquette|frais.*depart|\b400\b|\b200\b/.test(q)) {
+        return 'La restructuration de votre site coûte 400 € HT, hors abonnement. Elle couvre le SEO, le GEO et le suivi d’activité. Si vous choisissez aussi une refonte partielle ou complète, ajoutez 200 € HT. Les maquettes réalisées par un designer sont offertes.';
+      }
+      if (/heberg|\brgpd\b|bilan|rapport|hebdo|comparatif|conseil|data|chiffre|statistique|visiteur|tableau de bord|dashboard|robot/.test(q)) {
+        return 'Votre site est hébergé dans l’Union européenne. Selon les paramètres de confidentialité du site, l’IA analyse les données disponibles, comme l’origine des visites, les pages consultées et les passages des robots d’IA. Vous recevez chaque semaine par e-mail un bilan avec nos recommandations et retrouvez ces données dans votre tableau de bord.';
+      }
+      if (/\bia\b|llm|chatgpt|gemini|perplexity|\bgeo\b|\bseo\b|google|cite|booking|reserv/.test(q)) {
+        return 'Nous structurons les informations sur votre activité pour les rendre plus faciles à comprendre par ChatGPT et Gemini. Si ces IA vous citent, vos futurs clients peuvent découvrir votre site, comprendre vos services et vous contacter directement.';
+      }
+      if (/resili|contrat|prestataire|domaine|transfert|juriste/.test(q)) {
+        return 'Un juriste vous accompagne gratuitement. Avec votre mandat, notre équipe coordonne le transfert de votre nom de domaine, de vos e-mails et la résiliation des contrats web remplacés.';
       }
       if (/mail|boite|adresse|messagerie/.test(q)) {
-        return 'L’abonnement inclut 3 adresses mails professionnelles sur votre nom de domaine (ex. contact@, reservations@, direction@) dans Pierre Mail, une messagerie pensée pour être simple et rapide au quotidien.';
-      }
-      if (/ia|chatgpt|perplexity|geo|seo|google|cite/.test(q)) {
-        return 'On structure vos pages et vos informations clés (chambres, services, accès, tarifs) de manière propre et fiable pour que Google et les assistants IA puissent les lire et les citer sans erreur. On suit ensuite leurs passages chaque semaine.';
-      }
-      if (/resili|contrat|prestataire|domaine|transfert/.test(q)) {
-        return 'Avec votre mandat, notre équipe coordonne le transfert de votre nom de domaine et de vos mails, ainsi que la résiliation des anciens contrats web remplacés. On vérifie toujours les préavis avec vous avant d’agir.';
-      }
-      if (/delai|72|temps|livraison/.test(q)) {
-        return 'Votre site est livré sous 72 heures après la validation finale des maquettes, le règlement et la réception de vos éléments.';
+        return 'Les trois offres incluent 3 adresses e-mail professionnelles sur votre nom de domaine dans Pierre Mail. Avec Pierre - Communique, vous pouvez aussi gérer vos e-mails depuis WhatsApp.';
       }
 
-      return 'En résumé : 450 € HT pour refaire un site propre (SEO + lisible par les IA), puis 35 € HT/mois tout compris (hébergement, 3 mails pro, bilan hebdomadaire, comparatifs et conseils). Cliquez sur « Prendre rendez-vous » ou laissez votre site ci-dessous pour en parler.';
+      return 'Pierre restructure et gère votre site pour travailler sa visibilité sur ChatGPT et Gemini. Vous disposez d’une messagerie professionnelle et recevez un bilan chaque semaine. Trois offres sont disponibles à 35, 70 et 140 € HT par mois, avec 10 % de réduction en paiement annuel. La restructuration du site coûte 400 € HT et une refonte partielle ou complète ajoute 200 € HT, maquettes offertes.';
     }
 
     async function send(question) {
@@ -220,6 +265,11 @@
 
       const data = Object.fromEntries(new FormData(form));
       if (data.fax) return;
+      if (data.plan && billing) {
+        data.billing = billing.querySelector(':checked').value;
+      } else {
+        delete data.plan;
+      }
 
       if (data.origin === 'existing') {
         try {
